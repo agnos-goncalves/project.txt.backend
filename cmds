@@ -3,3 +3,4 @@ docker compose logs -f api
 
 
 
+go run ./cmd/api
