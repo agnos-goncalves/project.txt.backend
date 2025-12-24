@@ -46,7 +46,7 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 
 	return &auth.AuthResult{
 		ID:          user.ID,
-		AccessToken: token,
+		accessToken: token,
 	}, nil
 }
 
@@ -73,7 +73,7 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (*au
 
 	return &auth.AuthResult{
 		ID:          user.ID,
-		AccessToken: token,
+		accessToken: token,
 	}, nil
 }
 
