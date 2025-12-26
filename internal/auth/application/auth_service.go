@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/smtp"
 
 	"github.com/google/uuid"
 	"project.txt/internal/auth/domain"
@@ -35,7 +34,12 @@ func NewAuthService(
 
 func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.AuthResponse, error) {
 	user, err := a.users.FindByEmail(ctx, email)
+
 	if err != nil {
+		return nil, errors.New("invalid credentials")
+	}
+
+	if user.IsConfirmed == false {
 		return nil, errors.New("invalid credentials")
 	}
 
@@ -46,6 +50,7 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 	token, err := a.token.Generate(user.ID, map[string]any{
 		"email": user.Email,
 	})
+
 	if err != nil {
 		return nil, err
 	}
@@ -56,10 +61,10 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 	}, nil
 }
 
-func (a *AuthService) Register(ctx context.Context, email, password string) (*auth.AuthResponse, error) {
+func (a *AuthService) Register(ctx context.Context, email, password string) (bool, error) {
 	hash, err := a.password.Hash(password)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 
 	user := &domain.User{
@@ -69,27 +74,43 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (*au
 	}
 
 	if err := a.users.Create(ctx, user); err != nil {
-		return nil, err
+		return false, err
 	}
 
 	token, err := a.token.Generate(user.ID, nil)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 
 	if err := a.SendMailConfirmation(ctx, user.Email, token); err != nil {
-		return nil, fmt.Errorf("failed to send confirmation email: %w", err)
+		return false, err
 	}
 
-	return &auth.AuthResponse{
-		ID:          user.ID,
-		AccessToken: token,
-	}, nil
+	return true, nil
 }
 
-// internal/auth/infra/mail/smtp.go
-type SMTPMailService struct {
-	client *smtp.Client
+func (a *AuthService) ConfirmRegister(ctx context.Context, token string) (*domain.ConfirmRegisterResponse, error) {
+	tokenDecrypted, err := a.ValidateToken(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	err = a.users.UpdateConfirm(ctx, tokenDecrypted.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	newTokenAccess, err := a.token.Generate(tokenDecrypted.ID, map[string]any{
+		"email": "random@email.com",
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.ConfirmRegisterResponse{
+		Token: newTokenAccess,
+	}, nil
 }
 
 func (a *AuthService) SendMailConfirmation(

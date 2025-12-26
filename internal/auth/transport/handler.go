@@ -79,9 +79,34 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.auth.Register(r.Context(), req.Email, req.Pass)
+	_, err := h.auth.Register(r.Context(), req.Email, req.Pass)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w)
+}
+
+func (h *AuthHandler) ConfirmRegister(w http.ResponseWriter, r *http.Request) {
+	var req ConfirRegisterAccountDTO
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+
+	if err := validate.Struct(req); err != nil {
+		response := buildValidationErrorResponse(err)
+
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(response)
+		return
+	}
+
+	result, err := h.auth.ConfirmRegister(r.Context(), req.Token)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
 

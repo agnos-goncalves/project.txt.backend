@@ -97,6 +97,7 @@ func main() {
 		r.With(apiGTWAuth.Auth).Get("/me", authHandler.Me)
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
+		r.Post("/confirm_register", authHandler.ConfirmRegister)
 	})
 
 	api.Route("/users", func(r chi.Router) {
