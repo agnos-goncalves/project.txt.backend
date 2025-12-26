@@ -94,3 +94,26 @@ func (r *UserRepository) UpdateConfirm(ctx context.Context, userID string) error
 
 	return nil
 }
+func (r *UserRepository) UpdatePassword(ctx context.Context, userID string, pass string) error {
+	query := `
+        UPDATE users
+        SET pass_hash = $2
+        WHERE id = $1
+    `
+
+	result, err := r.db.ExecContext(ctx, query, userID, pass)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return errors.New("user not found")
+	}
+
+	return nil
+}

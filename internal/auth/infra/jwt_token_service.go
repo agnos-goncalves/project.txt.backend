@@ -17,10 +17,10 @@ func NewJwtTokenService(secret string) *JwtTokenService {
 	return &JwtTokenService{secret: secret}
 }
 
-func (j *JwtTokenService) Generate(userID string, claims map[string]any) (string, error) {
+func (j *JwtTokenService) Generate(userID string, claims map[string]any, duration time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": userID,
-		"exp": time.Now().Add(15 * time.Minute).Unix(),
+		"exp": time.Now().Add(duration * time.Minute).Unix(),
 		"iat": time.Now().Unix(),
 		"clm": claims,
 	})

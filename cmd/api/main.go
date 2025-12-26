@@ -98,6 +98,8 @@ func main() {
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
 		r.Post("/confirm_register", authHandler.ConfirmRegister)
+		r.Post("/change_password", authHandler.ChangePassword)
+		r.Post("/recovery_password", authHandler.RecoveryPassword)
 	})
 
 	api.Route("/users", func(r chi.Router) {

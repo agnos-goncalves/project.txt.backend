@@ -49,7 +49,7 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 
 	token, err := a.token.Generate(user.ID, map[string]any{
 		"email": user.Email,
-	})
+	}, 30)
 
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (boo
 		return false, err
 	}
 
-	token, err := a.token.Generate(user.ID, nil)
+	token, err := a.token.Generate(user.ID, nil, 15)
 	if err != nil {
 		return false, err
 	}
@@ -102,7 +102,7 @@ func (a *AuthService) ConfirmRegister(ctx context.Context, token string) (*domai
 
 	newTokenAccess, err := a.token.Generate(tokenDecrypted.ID, map[string]any{
 		"email": "random@email.com",
-	})
+	}, 15)
 
 	if err != nil {
 		return nil, err
@@ -111,6 +111,67 @@ func (a *AuthService) ConfirmRegister(ctx context.Context, token string) (*domai
 	return &domain.ConfirmRegisterResponse{
 		Token: newTokenAccess,
 	}, nil
+}
+
+func (a *AuthService) RecoveryPassword(ctx context.Context, email string) error {
+	user, err := a.users.FindByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+
+	token, err := a.token.Generate(user.ID, nil, 15)
+	if err != nil {
+		return err
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if err := a.SendMailRecoveryPassword(ctx, user.Email, token); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (a *AuthService) ChangePassword(ctx context.Context, token string, pass string) error {
+	tokenDecrypted, err := a.ValidateToken(ctx, token)
+	if err != nil {
+		return err
+	}
+
+	hash, err := a.password.Hash(pass)
+	if err != nil {
+		return err
+	}
+
+	err = a.users.UpdatePassword(ctx, tokenDecrypted.ID, hash)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (a *AuthService) SendMailRecoveryPassword(
+	ctx context.Context,
+	to,
+	token string,
+) error {
+
+	link := fmt.Sprintf(
+		"https://app.com/forgot-pass?token=%s",
+		token,
+	)
+
+	return a.mailService.Send(
+		ctx,
+		to,
+		"Recovery Password",
+		"Click here: "+link,
+	)
 }
 
 func (a *AuthService) SendMailConfirmation(

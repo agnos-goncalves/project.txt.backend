@@ -16,4 +16,5 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id string) (*User, error)
 	Create(ctx context.Context, user *User) error
 	UpdateConfirm(ctx context.Context, userID string) error
+	UpdatePassword(ctx context.Context, userID string, hash string) error
 }
