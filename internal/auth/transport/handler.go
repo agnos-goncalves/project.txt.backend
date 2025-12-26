@@ -65,13 +65,13 @@ func NewHandler(auth domain.AuthService) *AuthHandler {
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	var req loginRequest
+	var req AccountAccessDTO
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
 
-	result, err := h.auth.Login(r.Context(), req.Email, req.Password)
+	result, err := h.auth.Login(r.Context(), req.Email, req.Pass)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
