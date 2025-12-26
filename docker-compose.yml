@@ -1,0 +1,70 @@
+version: "3.9"
+
+services:
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: project.txt.pgadmin
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: project.txt.postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: project_txt
+      POSTGRES_USER: project
+      POSTGRES_PASSWORD: project
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  api:
+    container_name: project.txt.backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      APP_ENV: local
+      APP_PORT: 9000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: project_txt
+      DB_USER: project
+      DB_PASS: project
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  migrate:
+    container_name: migration
+    image: migrate/migrate
+    depends_on:
+      - postgres
+    volumes:
+      - ./migrations:/migrations
+    command:
+      [
+        "-path=/migrations",
+        "-database=postgres://project:project@postgres:5432/project_txt?sslmode=disable",
+        "up"
+      ]
+
+volumes:
+  postgres_data:
