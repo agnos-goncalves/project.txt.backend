@@ -3,6 +3,8 @@ package application
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/smtp"
 
 	"github.com/google/uuid"
 	"project.txt/internal/auth/domain"
@@ -21,17 +23,17 @@ func NewAuthService(
 	users domain.UserRepository,
 	password auth.PasswordService,
 	token auth.TokenService,
-	mail mail.Service,
+	mailService mail.Service,
 ) auth.AuthService {
 	return &AuthService{
 		users:       users,
 		password:    password,
 		token:       token,
-		mailService: mail,
+		mailService: mailService,
 	}
 }
 
-func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.AuthResult, error) {
+func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.AuthResponse, error) {
 	user, err := a.users.FindByEmail(ctx, email)
 	if err != nil {
 		return nil, errors.New("invalid credentials")
@@ -48,13 +50,13 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 		return nil, err
 	}
 
-	return &auth.AuthResult{
+	return &auth.AuthResponse{
 		ID:          user.ID,
 		AccessToken: token,
 	}, nil
 }
 
-func (a *AuthService) Register(ctx context.Context, email, password string) (*auth.AuthResult, error) {
+func (a *AuthService) Register(ctx context.Context, email, password string) (*auth.AuthResponse, error) {
 	hash, err := a.password.Hash(password)
 	if err != nil {
 		return nil, err
@@ -75,10 +77,38 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (*au
 		return nil, err
 	}
 
-	return &auth.AuthResult{
+	if err := a.SendMailConfirmation(ctx, user.Email, token); err != nil {
+		return nil, fmt.Errorf("failed to send confirmation email: %w", err)
+	}
+
+	return &auth.AuthResponse{
 		ID:          user.ID,
 		AccessToken: token,
 	}, nil
+}
+
+// internal/auth/infra/mail/smtp.go
+type SMTPMailService struct {
+	client *smtp.Client
+}
+
+func (a *AuthService) SendMailConfirmation(
+	ctx context.Context,
+	to,
+	token string,
+) error {
+
+	link := fmt.Sprintf(
+		"https://app.com/confirm?token=%s",
+		token,
+	)
+
+	return a.mailService.Send(
+		ctx,
+		to,
+		"Confirm your account",
+		"Click here: "+link,
+	)
 }
 
 func generateUUID() string {

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -43,26 +41,6 @@ func main() {
 		SMTP_PORT,
 		"no-reply@local.dev",
 	)
-
-	mailService.Send(
-		context.Background(),
-		"user@test.com",
-		"Welcome",
-		"Your account was created successfully",
-	)
-
-	err := mailService.Send(
-		context.Background(),
-		"user@test.com",
-		"Welcome",
-		"Your account was created successfully",
-	)
-
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	log.Println("email sent successfully")
 
 	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(JWT_SECRET)
 	apiGTWAuth := apiGTWTransport.NewAuthMiddleware(apiGTWTokenService)
