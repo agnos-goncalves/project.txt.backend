@@ -37,7 +37,7 @@ func (r *UserRepository) Create(ctx context.Context, user *domain.User) error {
 }
 
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
-	const query = `
+	query := `
 		SELECT id, email, pass_hash, is_confirmed
 		FROM users
 		WHERE email = $1

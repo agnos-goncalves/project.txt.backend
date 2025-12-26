@@ -39,14 +39,15 @@ func (m *AuthMiddleware) Auth(next http.Handler) http.Handler {
 
 		token := parts[1]
 
-		claims, err := m.tokenService.Validate(token)
+		payload, err := m.tokenService.Validate(token)
 		if err != nil {
 			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
 		// Injeta claims no contexto
-		ctx := context.WithValue(r.Context(), UserClaimsKey, claims)
+		// ctx := context.WithValue(r.Context(), UserClaimsKey, claims)
+		ctx := context.WithValue(r.Context(), "userID", payload.ID)
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

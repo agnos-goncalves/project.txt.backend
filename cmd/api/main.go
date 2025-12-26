@@ -87,7 +87,7 @@ func main() {
 	userHandler := userTransport.NewHandler(userService)
 
 	// WRITINGS
-	WritingRepo := writingInfra.NewMemoryWritingRepository()
+	WritingRepo := writingInfra.NewWritingRepository(db)
 	writingService := writingApp.NewService(WritingRepo)
 	writingHandler := writingTransport.NewHandler(writingService)
 
@@ -109,7 +109,9 @@ func main() {
 
 	api.Route("/writings", func(r chi.Router) {
 		r.Use(apiGTWAuth.Auth)
-		r.Get("/", writingHandler.ListWritings)
+		r.Post("/", writingHandler.Create)
+		r.Put("/", writingHandler.Update)
+		r.Put("/publish", writingHandler.Publish)
 	})
 
 	r.Mount("/api/v1", api)
