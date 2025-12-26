@@ -7,23 +7,27 @@ import (
 	"github.com/google/uuid"
 	"project.txt/internal/auth/domain"
 	auth "project.txt/internal/auth/domain"
+	mail "project.txt/shared/mail/application"
 )
 
 type AuthService struct {
-	users    domain.UserRepository
-	password auth.PasswordService
-	token    auth.TokenService
+	users       domain.UserRepository
+	password    auth.PasswordService
+	token       auth.TokenService
+	mailService mail.Service
 }
 
 func NewAuthService(
 	users domain.UserRepository,
 	password auth.PasswordService,
 	token auth.TokenService,
+	mail mail.Service,
 ) auth.AuthService {
 	return &AuthService{
-		users:    users,
-		password: password,
-		token:    token,
+		users:       users,
+		password:    password,
+		token:       token,
+		mailService: mail,
 	}
 }
 

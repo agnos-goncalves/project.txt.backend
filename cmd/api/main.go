@@ -1,10 +1,16 @@
 package main
 
 import (
+	"context"
+	"log"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
+
+	//Shared
+	mailInfra "project.txt/shared/mail/infra"
 
 	apiGTWInfra "project.txt/internal/api_gateway/infra"
 	apiGTWTransport "project.txt/internal/api_gateway/transport"
@@ -28,16 +34,47 @@ import (
 func main() {
 	r := chi.NewRouter()
 
-	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(os.Getenv("JWT_SECRET"))
+	SMTP_HOST := os.Getenv("SMTP_HOST")
+	SMTP_PORT, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
+	JWT_SECRET := os.Getenv("JWT_SECRET")
+
+	mailService := mailInfra.NewSMTPService(
+		SMTP_HOST,
+		SMTP_PORT,
+		"no-reply@local.dev",
+	)
+
+	mailService.Send(
+		context.Background(),
+		"user@test.com",
+		"Welcome",
+		"Your account was created successfully",
+	)
+
+	err := mailService.Send(
+		context.Background(),
+		"user@test.com",
+		"Welcome",
+		"Your account was created successfully",
+	)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	log.Println("email sent successfully")
+
+	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(JWT_SECRET)
 	apiGTWAuth := apiGTWTransport.NewAuthMiddleware(apiGTWTokenService)
 
 	// AUTH
-	tokenService := authInfra.NewJwtTokenService(os.Getenv("JWT_SECRET"))
+	tokenService := authInfra.NewJwtTokenService(JWT_SECRET)
 	passService := &authInfra.BcryptPasswordService{}
 	authService := authApp.NewAuthService(
 		authInfra.NewMemoryUserRepository(),
 		passService,
 		tokenService,
+		mailService,
 	)
 	authHandler := authTransport.NewHandler(authService)
 	// authMiddleware := authTransport.NewAuthMiddleware(tokenService)

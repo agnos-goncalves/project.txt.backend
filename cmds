@@ -4,3 +4,5 @@ docker compose logs -f api
 
 
 go run ./cmd/api
+
+// docker logs -f <container_id>
