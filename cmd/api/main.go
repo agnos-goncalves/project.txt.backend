@@ -36,11 +36,11 @@ func main() {
 	SMTP_PORT, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
 	JWT_SECRET := os.Getenv("JWT_SECRET")
 
-	mailService := mailInfra.NewSMTPService(
-		SMTP_HOST,
-		SMTP_PORT,
-		"no-reply@local.dev",
-	)
+	mailService, _ := mailInfra.NewSMTPService(mailInfra.SMTPConfig{
+		Host: SMTP_HOST,
+		Port: SMTP_PORT,
+		From: "noreply@test.com",
+	})
 
 	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(JWT_SECRET)
 	apiGTWAuth := apiGTWTransport.NewAuthMiddleware(apiGTWTokenService)

@@ -4,20 +4,24 @@ import (
 	"context"
 	"fmt"
 	"net/smtp"
+
+	"github.com/go-playground/validator/v10"
 )
 
-type SMTPService struct {
-	host string
-	port int
-	from string
-}
+var validate = validator.New()
 
-func NewSMTPService(host string, port int, from string) *SMTPService {
-	return &SMTPService{
-		host: host,
-		port: port,
-		from: from,
+func NewSMTPService(cfg SMTPConfig) (*SMTPService, error) {
+	validate := validator.New()
+
+	if err := validate.Struct(cfg); err != nil {
+		return nil, err
 	}
+
+	return &SMTPService{
+		host: cfg.Host,
+		port: cfg.Port,
+		from: cfg.From,
+	}, nil
 }
 
 func (s *SMTPService) Send(
