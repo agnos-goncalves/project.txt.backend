@@ -71,6 +71,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := validate.Struct(req); err != nil {
+		response := buildValidationErrorResponse(err)
+
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(response)
+		return
+	}
+
 	result, err := h.auth.Login(r.Context(), req.Email, req.Pass)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
