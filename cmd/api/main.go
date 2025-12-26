@@ -55,7 +55,7 @@ func main() {
 	api := chi.NewRouter()
 
 	api.Route("/auth", func(r chi.Router) {
-		r.Get("/me", authHandler.Me)
+		r.With(apiGTWAuth.Auth).Get("/me", authHandler.Me)
 		r.Post("/login", authHandler.Login)
 		r.Post("/register", authHandler.Register)
 	})

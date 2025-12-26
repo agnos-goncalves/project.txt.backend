@@ -5,7 +5,7 @@ type AccountAccessDTO struct {
 	Pass  string `json:"pass" validate:"required,min=6"`
 }
 
-type RegisterUserDTO struct {
+type RegisterAccountDTO struct {
 	Email string `json:"email" validate:"required,email"`
 	Pass  string `json:"pass" validate:"required,min=6"`
 }
