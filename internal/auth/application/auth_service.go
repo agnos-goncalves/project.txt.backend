@@ -39,7 +39,7 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 		return nil, errors.New("invalid credentials")
 	}
 
-	if err := a.password.Compare(password, user.Password); err != nil {
+	if err := a.password.Compare(password, user.Pass); err != nil {
 		return nil, errors.New("invalid credentials")
 	}
 
@@ -63,9 +63,9 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (*au
 	}
 
 	user := &domain.User{
-		ID:       generateUUID(),
-		Email:    email,
-		Password: hash,
+		ID:    generateUUID(),
+		Email: email,
+		Pass:  hash,
 	}
 
 	if err := a.users.Create(ctx, user); err != nil {

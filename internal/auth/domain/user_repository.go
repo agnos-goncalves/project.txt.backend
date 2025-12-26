@@ -5,10 +5,10 @@ import (
 )
 
 type User struct {
-	ID       string
-	Email    string
-	Password string
-	Status   string
+	ID          string
+	Email       string
+	Pass        string
+	IsConfirmed bool
 }
 
 type UserRepository interface {

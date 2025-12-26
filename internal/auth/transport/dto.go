@@ -9,3 +9,10 @@ type RegisterAccountDTO struct {
 	Email string `json:"email" validate:"required,email"`
 	Pass  string `json:"pass" validate:"required,min=6"`
 }
+
+type UserCreateDTO struct {
+	ID       string
+	Email    string
+	Password string
+	Status   string
+}

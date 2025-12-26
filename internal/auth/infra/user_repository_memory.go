@@ -21,17 +21,17 @@ type MemoryUserRepository struct {
 
 func (r *MemoryUserRepository) seed() {
 	r.users["user-1"] = &domain.User{
-		ID:       "user-1",
-		Email:    "admin@test.com",
-		Password: "$2a$10$mockedhashadmin",
-		Status:   "active",
+		ID:          "user-1",
+		Email:       "admin@test.com",
+		Pass:        "$2a$10$mockedhashadmin",
+		IsConfirmed: false,
 	}
 
 	r.users["user-2"] = &domain.User{
-		ID:       "user-2",
-		Email:    "user@test.com",
-		Password: "$2a$10$mockedhashuser",
-		Status:   "active",
+		ID:          "user-2",
+		Email:       "user@test.com",
+		Pass:        "$2a$10$mockedhashuser",
+		IsConfirmed: false,
 	}
 }
 

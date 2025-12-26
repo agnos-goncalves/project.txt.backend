@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -9,6 +10,9 @@ import (
 
 	//Shared
 	mailInfra "project.txt/shared/mail/infra"
+
+	//Shared
+	sqlDBinfra "project.txt/shared/postgres/infra"
 
 	apiGTWInfra "project.txt/internal/api_gateway/infra"
 	apiGTWTransport "project.txt/internal/api_gateway/transport"
@@ -32,15 +36,35 @@ import (
 func main() {
 	r := chi.NewRouter()
 
+	JWT_SECRET := os.Getenv("JWT_SECRET")
+
 	SMTP_HOST := os.Getenv("SMTP_HOST")
 	SMTP_PORT, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
-	JWT_SECRET := os.Getenv("JWT_SECRET")
+
+	DB_HOST := os.Getenv("DB_HOST")
+	DB_PORT := os.Getenv("DB_PORT")
+	DB_NAME := os.Getenv("DB_NAME")
+	DB_USER := os.Getenv("DB_USER")
+	DB_PASS := os.Getenv("DB_PASS")
 
 	mailService, _ := mailInfra.NewSMTPService(mailInfra.SMTPConfig{
 		Host: SMTP_HOST,
 		Port: SMTP_PORT,
 		From: "noreply@test.com",
 	})
+
+	db, err := sqlDBinfra.NewDB(sqlDBinfra.Config{
+		Host:     DB_HOST,
+		Port:     DB_PORT,
+		User:     DB_USER,
+		Pass:     DB_PASS,
+		Database: DB_NAME,
+		SSLMode:  "disable",
+	})
+
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
+	}
 
 	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(JWT_SECRET)
 	apiGTWAuth := apiGTWTransport.NewAuthMiddleware(apiGTWTokenService)
@@ -49,7 +73,7 @@ func main() {
 	tokenService := authInfra.NewJwtTokenService(JWT_SECRET)
 	passService := &authInfra.BcryptPasswordService{}
 	authService := authApp.NewAuthService(
-		authInfra.NewMemoryUserRepository(),
+		authInfra.NewUserRepository(db),
 		passService,
 		tokenService,
 		mailService,
