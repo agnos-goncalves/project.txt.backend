@@ -3,7 +3,7 @@ package domain
 import "context"
 
 type AuthResult struct {
-	accessToken string
+	AccessToken string
 	ID          string
 }
 

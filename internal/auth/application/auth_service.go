@@ -30,11 +30,11 @@ func NewAuthService(
 func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.AuthResult, error) {
 	user, err := a.users.FindByEmail(ctx, email)
 	if err != nil {
-		return nil, errors.New("invalid credentials name")
+		return nil, errors.New("invalid credentials")
 	}
 
 	if err := a.password.Compare(password, user.Password); err != nil {
-		return nil, errors.New("invalid password credentials")
+		return nil, errors.New("invalid credentials")
 	}
 
 	token, err := a.token.Generate(user.ID, map[string]any{
@@ -46,7 +46,7 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (*auth.
 
 	return &auth.AuthResult{
 		ID:          user.ID,
-		accessToken: token,
+		AccessToken: token,
 	}, nil
 }
 
@@ -73,7 +73,7 @@ func (a *AuthService) Register(ctx context.Context, email, password string) (*au
 
 	return &auth.AuthResult{
 		ID:          user.ID,
-		accessToken: token,
+		AccessToken: token,
 	}, nil
 }
 

@@ -6,7 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"project.txt/internal/app"
+	apiGTWInfra "project.txt/internal/api_gateway/infra"
+	apiGTWTransport "project.txt/internal/api_gateway/transport"
 
 	// Auth
 	authApp "project.txt/internal/auth/application"
@@ -27,30 +28,49 @@ import (
 func main() {
 	r := chi.NewRouter()
 
-	passService := &authInfra.BcryptPasswordService{}
+	apiGTWTokenService := apiGTWInfra.NewJwtTokenService(os.Getenv("JWT_SECRET"))
+	apiGTWAuth := apiGTWTransport.NewAuthMiddleware(apiGTWTokenService)
+
+	// AUTH
 	tokenService := authInfra.NewJwtTokenService(os.Getenv("JWT_SECRET"))
+	passService := &authInfra.BcryptPasswordService{}
 	authService := authApp.NewAuthService(
 		authInfra.NewMemoryUserRepository(),
 		passService,
 		tokenService,
 	)
 	authHandler := authTransport.NewHandler(authService)
+	// authMiddleware := authTransport.NewAuthMiddleware(tokenService)
 
+	// USER
 	userRepo := userInfra.NewMemoryUserRepository()
 	userService := userApp.NewService(userRepo)
 	userHandler := userTransport.NewHandler(userService)
 
+	// WRITINGS
 	WritingRepo := writingInfra.NewMemoryWritingRepository()
 	writingService := writingApp.NewService(WritingRepo)
 	writingHandler := writingTransport.NewHandler(writingService)
 
-	modules := map[string]app.Router{
-		"/auth":     authHandler,
-		"/users":    userHandler,
-		"/writings": writingHandler,
-	}
+	api := chi.NewRouter()
 
-	app.RegisterRoutes(r, modules)
+	api.Route("/auth", func(r chi.Router) {
+		r.Get("/me", authHandler.Me)
+		r.Post("/login", authHandler.Login)
+		r.Post("/register", authHandler.Register)
+	})
+
+	api.Route("/users", func(r chi.Router) {
+		r.Use(apiGTWAuth.Auth)
+		r.Get("/", userHandler.ListUsers)
+	})
+
+	api.Route("/writings", func(r chi.Router) {
+		r.Use(apiGTWAuth.Auth)
+		r.Get("/", writingHandler.ListWritings)
+	})
+
+	r.Mount("/api/v1", api)
 
 	http.ListenAndServe(":9000", r)
 }
